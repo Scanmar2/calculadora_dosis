@@ -5,1055 +5,939 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Herramienta de Triaje Avanzado</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💊</text></svg>">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,700&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;0,9..144,700;1,9..144,300&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
+  /* ── Tokens ── */
   :root {
-    --bg: #F4F1EC;
-    --card: #FFFFFF;
-    --text: #1A1A1A;
-    --text-muted: #6B6560;
-    --accent-para: #2D7A4F;
-    --accent-para-light: #E8F5ED;
-    --accent-para-border: #B8DECA;
-    --accent-ibu: #B85C1F;
-    --accent-ibu-light: #FFF3E8;
-    --accent-ibu-border: #F0CCA8;
-    --accent-timer: #4A6FA5;
-    --accent-timer-light: #EEF3FA;
-    --border: #DDD8D2;
-    --danger: #C43E3E;
-    --danger-bg: #FFF0F0;
-    --shadow: 0 1px 3px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.06);
-    --shadow-lg: 0 4px 24px rgba(0,0,0,0.08);
-    --radius: 16px;
+    --bg: #EDF1F3;
+    --surface: #FFFFFF;
+    --sunken: #F5F8F9;
+    --ink: #14232D;
+    --muted: #5D6D78;
+    --line: #D6DEE3;
+    --brand: #1D5C7A;
+    --brand-ink: #FFFFFF;
+    --focus: #2B87B3;
+
+    --para: #2E7D4F;
+    --ibu: #C2621A;
+    --met: #7B4FA6;
+    --nb: #1E7FA0;
+    --ok: #2E7D4F;
+    --warn: #A86A12;
+    --danger: #C2362F;
+    --leve: #8C7510;
+
+    /* Pantalla del monitor (oscura en ambos modos) */
+    --scr: #0F1E26;
+    --scr-2: #162A34;
+    --scr-line: #24394496;
+    --scr-ink: #DCE7EC;
+    --scr-dim: #7E95A1;
+    --trace: #F5C542;
+
+    --r-lg: 16px;
+    --r-md: 10px;
+    --r-sm: 8px;
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0D1519;
+      --surface: #152128;
+      --sunken: #111B21;
+      --ink: #E4ECF0;
+      --muted: #94A5AF;
+      --line: #263640;
+      --brand: #5AA7CC;
+      --brand-ink: #06202D;
+      --focus: #7CC3E6;
+      --para: #5CC488;
+      --ibu: #F0954E;
+      --met: #B48BE0;
+      --nb: #56B8D9;
+      --ok: #5CC488;
+      --warn: #E3B04B;
+      --danger: #F07068;
+      --leve: #D9C35A;
+      --scr: #0A151A;
+      --scr-2: #12232B;
+      color-scheme: dark;
+    }
   }
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
   body {
-    font-family: 'DM Sans', sans-serif;
+    font-family: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+    line-height: 1.45;
     background: var(--bg);
-    color: var(--text);
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 2rem 1.5rem 3rem;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
   }
 
-  /* ── Header ── */
-  header {
-    text-align: center;
-    margin-bottom: 2rem;
-    width: 100%;
-    max-width: 1100px;
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  input[type=number]::-webkit-outer-spin-button,
+  input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type=number] { -moz-appearance: textfield; }
+
+  .wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+  /* ── Cabecera ── */
+  .top { padding-top: 32px; padding-bottom: 20px; display: flex; align-items: center; gap: 16px; }
+  .capsule {
+    width: 44px; height: 22px; border-radius: 11px; flex-shrink: 0; transform: rotate(-35deg);
+    background: linear-gradient(90deg, var(--brand) 50%, var(--surface) 50%);
+    border: 2px solid var(--brand);
+  }
+  .top h1 { font-size: 1.75rem; line-height: 1.15; font-weight: 700; letter-spacing: -0.01em; }
+  .top p { color: var(--muted); font-size: 0.9375rem; margin-top: 4px; max-width: 64ch; }
+
+  /* ── Barra del paciente (fija al hacer scroll) ── */
+  .pbar {
+    position: sticky; top: 0; z-index: 10;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .pbar-in { display: flex; align-items: center; gap: 12px; padding-top: 12px; padding-bottom: 12px; flex-wrap: wrap; }
+  .pb-label { font-weight: 700; }
+  .pb-field {
+    display: flex; align-items: center; height: 48px;
+    background: var(--surface); border: 2px solid var(--line); border-radius: var(--r-md); padding: 0 14px;
+  }
+  .pb-field:focus-within { border-color: var(--brand); }
+  .pb-field input {
+    width: 96px; border: 0; background: transparent; outline: none;
+    font-size: 1.5rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums;
+  }
+  .pb-field span { color: var(--muted); font-weight: 700; margin-left: 6px; }
+  .btn-primary {
+    height: 48px; padding: 0 22px; border: 0; border-radius: var(--r-md);
+    background: var(--brand); color: var(--brand-ink); font-weight: 700;
+  }
+  .btn-primary:hover { filter: brightness(1.08); }
+  .pb-status { margin-left: auto; font-size: 0.875rem; color: var(--muted); }
+  .pb-status.ok { color: var(--ok); font-weight: 700; }
+  .pb-status.warn { color: var(--warn); font-weight: 700; }
+  .pb-status.err { color: var(--danger); font-weight: 700; }
+
+  /* ── Secciones ── */
+  main { padding-top: 32px; padding-bottom: 48px; display: flex; flex-direction: column; gap: 44px; }
+  .sec-head { margin-bottom: 14px; }
+  .sec-head h2 { font-size: 1.3125rem; font-weight: 700; letter-spacing: -0.005em; }
+  .sec-head p { color: var(--muted); font-size: 0.9375rem; margin-top: 2px; max-width: 72ch; }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    padding: 20px;
   }
 
-  .header-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 99px;
-    padding: 0.3rem 0.9rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.07em;
-    margin-bottom: 0.75rem;
+  /* ── Tarjetas de dosis ── */
+  .drug { display: flex; flex-direction: column; gap: 14px; }
+  .drug-head { display: flex; align-items: center; gap: 12px; }
+  .swatch { width: 10px; height: 38px; border-radius: 5px; background: var(--c); flex-shrink: 0; }
+  .drug-head h3 { font-size: 1.125rem; font-weight: 700; line-height: 1.2; }
+  .drug-head p { font-size: 0.8125rem; color: var(--muted); }
+
+  .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .tile {
+    background: var(--sunken); border: 1px solid var(--line); border-radius: var(--r-md);
+    padding: 12px 8px; text-align: center;
+    display: flex; flex-direction: column; justify-content: center; gap: 2px;
   }
-
-  header h1 {
-    font-family: 'Fraunces', serif;
-    font-weight: 700;
-    font-size: 2.1rem;
-    line-height: 1.15;
-    margin-bottom: 0.45rem;
-    letter-spacing: -0.025em;
+  .t-label { font-size: 0.8125rem; color: var(--muted); }
+  .t-val {
+    font-size: 1.625rem; font-weight: 700; line-height: 1.15; color: var(--c);
+    font-variant-numeric: tabular-nums;
   }
+  .t-val small { font-size: 0.8125rem; font-weight: 500; color: var(--muted); margin-left: 3px; }
+  .t-sub { font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 
-  header p {
-    color: var(--text-muted);
-    font-size: 0.92rem;
-    line-height: 1.5;
+  .note {
+    margin-top: auto;
+    font-size: 0.8125rem; line-height: 1.45; color: var(--muted);
+    background: color-mix(in srgb, var(--c) 9%, var(--surface));
+    border-radius: var(--r-sm); padding: 10px 12px;
   }
+  .note strong { color: var(--ink); }
+  .note .alerta { display: block; margin-top: 6px; color: var(--danger); font-weight: 700; }
 
-  /* ── Main layout ── */
-  .container {
-    width: 100%;
-    max-width: 1100px;
+  /* ── Rehidratación ── */
+  .rir-in { gap: 28px; }
+  .col { display: flex; flex-direction: column; gap: 20px; }
+  fieldset { border: 0; min-width: 0; }
+  legend { font-weight: 700; font-size: 0.9375rem; margin-bottom: 10px; }
+  .hint { font-size: 0.8125rem; color: var(--muted); margin: -6px 0 10px; }
+
+  .checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .check {
+    display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px;
+    border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface);
+    font-size: 0.875rem; line-height: 1.25; cursor: pointer;
   }
+  .check input { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--brand); }
+  .check:has(input:checked) { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 9%, var(--surface)); }
+  .contra .check input { accent-color: var(--danger); }
+  .contra .check:has(input:checked) { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 9%, var(--surface)); }
 
-  .main-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1.5rem;
-    align-items: stretch;
+  .gor-out {
+    margin-top: auto; padding: 12px 14px; border-radius: var(--r-md);
+    background: var(--sunken); border: 1px solid var(--line); font-size: 0.9375rem;
   }
+  .gor-out strong { font-variant-numeric: tabular-nums; }
+  .gor-out[data-g="leve"]     { border-color: var(--leve); }
+  .gor-out[data-g="moderada"] { border-color: var(--ibu); }
+  .gor-out[data-g="grave"]    { border-color: var(--danger); }
 
-  .col-calc, .col-timer {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
+  .labs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .labs label { display: flex; flex-direction: column; justify-content: space-between; gap: 4px; font-size: 0.8125rem; color: var(--muted); }
+  .labs input {
+    width: 100%; height: 44px; padding: 0 10px; text-align: center;
+    font-size: 1.0625rem; font-weight: 700; font-variant-numeric: tabular-nums;
+    border: 2px solid var(--line); border-radius: var(--r-md); background: var(--surface); outline: none;
   }
+  .labs input:focus { border-color: var(--brand); }
 
-  /* ── Section labels ── */
-  .section-label {
-    font-size: 0.75rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--text-muted);
-    margin-bottom: 0.1rem;
-    padding-left: 0.2rem;
+  .ceto-title { font-size: 0.8125rem; color: var(--muted); margin-bottom: 6px; }
+  .ceto { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .ceto-tile {
+    border: 1px solid var(--line); border-radius: var(--r-md); padding: 8px 6px; text-align: center;
+    font-size: 0.75rem; color: var(--muted); line-height: 1.35; background: var(--surface);
   }
+  .ceto-tile b { display: block; font-size: 0.8125rem; color: var(--g); }
+  .ceto-tile.sel { border: 2px solid var(--g); padding: 7px 5px; background: color-mix(in srgb, var(--g) 10%, var(--surface)); color: var(--ink); }
 
-  /* ── Input Card ── */
-  .input-card {
-    background: var(--card);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
-    padding: 1.6rem;
-    flex: 1;
+  .rir-out { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+  .empty { color: var(--muted); font-size: 0.9375rem; }
+  .alert {
+    background: color-mix(in srgb, var(--danger) 10%, var(--surface)); color: var(--danger);
+    border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--surface));
+    border-radius: var(--r-md); padding: 10px 14px; font-size: 0.875rem; margin-bottom: 12px;
   }
-
-  .input-card label {
-    display: block;
-    font-weight: 500;
-    font-size: 0.82rem;
-    color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    margin-bottom: 0.6rem;
+  .rblocks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .rblock {
+    display: flex; flex-direction: column;
+    border: 1px solid var(--line); border-radius: var(--r-md); padding: 14px 16px; background: var(--sunken);
   }
+  .rblock.on { border-color: color-mix(in srgb, var(--brand) 50%, var(--line)); background: color-mix(in srgb, var(--brand) 7%, var(--surface)); }
+  .rblock h3 { font-size: 0.9375rem; font-weight: 700; margin-bottom: 8px; }
+  .rblock dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 0.875rem; }
+  .rblock dt { color: var(--muted); }
+  .rblock dd { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+  .rblock p { margin-top: auto; padding-top: 10px; font-size: 0.8125rem; color: var(--muted); line-height: 1.45; }
+  .rblock p strong { color: var(--ink); }
 
-  .weight-row {
-    display: flex;
-    align-items: center;
-    gap: 0.8rem;
+  /* ── Monitor de frecuencia respiratoria ── */
+  .monitor {
+    background: var(--scr); color: var(--scr-ink);
+    border: 1px solid var(--scr-line); border-radius: var(--r-lg);
+    padding: 20px; display: flex; flex-direction: column; gap: 14px;
   }
-
-  .weight-row input {
-    flex: 1;
-    font-family: 'Fraunces', serif;
-    font-size: 2.6rem;
-    font-weight: 600;
-    border: 2px solid var(--border);
-    border-radius: 12px;
-    padding: 0.4rem 1rem;
-    text-align: center;
-    outline: none;
-    transition: border-color 0.2s;
-    color: var(--text);
-    background: transparent;
-    -moz-appearance: textfield;
+  .mon-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+  .monitor select {
+    height: 42px; padding: 0 12px; min-width: 0;
+    background: var(--scr-2); color: var(--scr-ink);
+    border: 1px solid var(--scr-line); border-radius: var(--r-md);
   }
-
-  .weight-row input::-webkit-outer-spin-button,
-  .weight-row input::-webkit-inner-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
+  .seg { display: flex; gap: 2px; padding: 3px; background: var(--scr-2); border: 1px solid var(--scr-line); border-radius: var(--r-md); }
+  .seg button {
+    flex: 1; border: 0; background: none; color: var(--scr-dim);
+    padding: 0 12px; border-radius: 7px; font-weight: 700; font-size: 0.875rem; white-space: nowrap;
   }
+  .seg button.active { background: var(--trace); color: #1E1A08; }
 
-  .weight-row input:focus { border-color: var(--accent-para); }
-
-  .weight-row .unit {
-    font-family: 'Fraunces', serif;
-    font-size: 1.3rem;
-    color: var(--text-muted);
-    font-weight: 300;
+  .mon-read { display: flex; justify-content: space-between; align-items: flex-end; }
+  .mon-k { display: block; font-size: 0.8125rem; color: var(--scr-dim); }
+  .mon-read .r { text-align: right; }
+  .mon-v {
+    font-family: 'Atkinson Hyperlegible Mono', ui-monospace, Menlo, monospace;
+    font-size: 3.5rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: #EEF4F6;
   }
+  .mon-v.warning { color: #FF9C6E; }
+  .mon-v.done { color: #84DCA0; }
+  .mon-v.trace { color: var(--trace); }
 
-  .btn-calc {
-    width: 100%;
-    margin-top: 1.1rem;
-    padding: 0.85rem;
-    border: none;
-    border-radius: 12px;
-    background: var(--text);
-    color: #fff;
-    font-family: 'DM Sans', sans-serif;
-    font-size: 0.95rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: transform 0.15s, box-shadow 0.15s;
+  .wave {
+    display: block; width: 100%; height: 96px; border-radius: var(--r-sm);
+    background-color: #0A171D;
+    background-image:
+      linear-gradient(#1C2F38 1px, transparent 1px),
+      linear-gradient(90deg, #1C2F38 1px, transparent 1px);
+    background-size: 100% 24px, 10% 100%;
   }
+  .wave path { fill: none; stroke: var(--trace); stroke-width: 2; stroke-linejoin: round; }
+  .wave line { stroke: #EEF4F6; stroke-opacity: 0.55; stroke-width: 1; }
 
-  .btn-calc:hover { transform: translateY(-1px); box-shadow: var(--shadow-lg); }
-  .btn-calc:active { transform: translateY(0); }
+  .mon-result { min-height: 52px; display: flex; align-items: center; gap: 14px; font-size: 0.875rem; color: var(--scr-dim); }
+  .mon-result .rr { font-family: 'Atkinson Hyperlegible Mono', ui-monospace, monospace; font-size: 1.75rem; font-weight: 700; color: #EEF4F6; white-space: nowrap; }
+  .mon-result.dentro .rr { color: #84DCA0; }
+  .mon-result.fuera .rr { color: #FF8A7A; }
+  .mon-result strong { color: var(--scr-ink); }
 
-  /* ── Ratio chips ── */
-  .ratio-chips {
-    display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
-    margin-top: 0.9rem;
+  .mon-ctrl { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
+  .btn-mon { height: 48px; border: 0; border-radius: var(--r-md); background: var(--trace); color: #1E1A08; font-weight: 700; }
+  .btn-ghost { height: 48px; border: 1px solid var(--scr-line); border-radius: var(--r-md); background: var(--scr-2); color: var(--scr-ink); font-weight: 700; }
+  .tap {
+    height: 64px; border: 2px solid var(--trace); border-radius: var(--r-md);
+    background: transparent; color: var(--trace); font-size: 1.125rem; font-weight: 700;
+    touch-action: manipulation; user-select: none;
   }
+  .tap:active:not(:disabled) { background: color-mix(in srgb, var(--trace) 22%, transparent); }
+  .tap:disabled { opacity: 0.35; cursor: default; }
 
-  .ratio-chip {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    padding: 0.55rem 0.8rem;
-    border-radius: 10px;
-    border: 1px solid transparent;
+  /* ── Tabla de constantes ── */
+  .vitals { display: flex; flex-direction: column; }
+  .vitals h3 { font-size: 1.0625rem; font-weight: 700; }
+  .vitals .hint { margin: 2px 0 12px; }
+  .table-wrap { flex: 1; overflow-x: auto; }
+  .vitals table { width: 100%; height: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  .vitals th {
+    font-size: 0.75rem; font-weight: 700; color: var(--muted); text-align: center;
+    padding: 8px 6px; border-bottom: 1px solid var(--line); white-space: nowrap;
   }
+  .vitals td { text-align: center; padding: 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .vitals th:first-child, .vitals td:first-child { text-align: left; padding-left: 10px; }
+  .vitals tbody tr { cursor: pointer; }
+  .vitals tbody tr:last-child td { border-bottom: 0; }
+  .vitals tbody tr:hover { background: var(--sunken); }
+  .vitals tbody tr.sel { background: color-mix(in srgb, var(--brand) 13%, var(--surface)); }
+  .vitals tbody tr.sel td:first-child { box-shadow: inset 3px 0 var(--brand); font-weight: 700; }
+  .vitals .fr { font-weight: 700; }
+  .vitals th.fr { color: var(--ink); }
+  .vitals th small { display: block; font-weight: 400; font-size: 0.6875rem; }
 
-  .para-chip {
-    background: var(--accent-para-light);
-    border-color: var(--accent-para-border);
-  }
-
-  .ibu-chip {
-    background: var(--accent-ibu-light);
-    border-color: var(--accent-ibu-border);
-  }
-
-  .chip-dot { font-size: 0.85rem; flex-shrink: 0; }
-
-  .chip-name {
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: var(--text);
-  }
-
-  .chip-values {
-    font-size: 0.73rem;
-    color: var(--text-muted);
-    margin-top: 0.05rem;
-  }
-
-  /* ── Drug Results ── */
-  .results { display: none; flex-direction: column; gap: 1rem; }
-  .results.visible { display: flex; animation: fadeUp 0.4s ease; }
-
-  @keyframes fadeUp {
-    from { opacity: 0; transform: translateY(10px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-
-  .drug-card {
-    background: var(--card);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
-    padding: 1.4rem;
-    border-top: 4px solid transparent;
-  }
-
-  .drug-card.paracetamol { border-top-color: var(--accent-para); }
-  .drug-card.ibuprofeno  { border-top-color: var(--accent-ibu); }
-
-  .drug-card .drug-header {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    margin-bottom: 0.9rem;
-  }
-
-  .drug-card .drug-icon {
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.1rem;
-    flex-shrink: 0;
-  }
-
-  .paracetamol .drug-icon { background: var(--accent-para-light); }
-  .ibuprofeno  .drug-icon { background: var(--accent-ibu-light); }
-
-  .drug-card .drug-name {
-    font-family: 'Fraunces', serif;
-    font-weight: 600;
-    font-size: 1.1rem;
-  }
-
-  .drug-card .drug-subtitle {
-    font-size: 0.77rem;
-    color: var(--text-muted);
-  }
-
-  .dose-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0.5rem;
-  }
-
-  .dose-item {
-    padding: 0.65rem 0.5rem;
-    border-radius: 10px;
-    background: #FAFAF8;
-    border: 1px solid var(--border);
-  }
-
-  .dose-item .dose-label {
-    font-size: 0.68rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--text-muted);
-    margin-bottom: 0.25rem;
-    text-align: center;
-  }
-
-  .dose-item .dose-value {
-    font-family: 'Fraunces', serif;
-    font-size: 1.2rem;
-    font-weight: 600;
-    text-align: center;
-  }
-
-  .dose-item .dose-unit {
-    font-size: 0.75rem;
-    color: var(--text-muted);
-    font-weight: 400;
-  }
-
-  .paracetamol .dose-item .dose-value { color: var(--accent-para); }
-  .ibuprofeno  .dose-item .dose-value { color: var(--accent-ibu); }
-
-  .drug-card .drug-notes {
-    margin-top: 0.7rem;
-    font-size: 0.79rem;
-    color: var(--text-muted);
-    line-height: 1.5;
-    padding: 0.6rem 0.75rem;
-    border-radius: 8px;
-  }
-
-  .paracetamol .drug-notes { background: var(--accent-para-light); border: 1px solid var(--accent-para-border); }
-  .ibuprofeno  .drug-notes { background: var(--accent-ibu-light);  border: 1px solid var(--accent-ibu-border); }
-
-  /* ── Error ── */
-  .error-msg {
-    display: none;
-    background: var(--danger-bg);
-    color: var(--danger);
-    border: 1px solid #F5C6C6;
-    border-radius: 10px;
-    padding: 0.7rem 1rem;
-    font-size: 0.85rem;
-    margin-top: 0.75rem;
-    line-height: 1.4;
-  }
-  .error-msg.visible { display: block; animation: fadeUp 0.3s ease; }
-
-  /* ── Timer Card ── */
-  .timer-card {
-    background: var(--card);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
-    padding: 1.6rem;
-    border-top: 4px solid var(--accent-timer);
-  }
-
-  .timer-card h2 {
-    font-family: 'Fraunces', serif;
-    font-size: 1.1rem;
-    font-weight: 600;
-    margin-bottom: 0.2rem;
-  }
-
-  .timer-card .timer-subtitle {
-    font-size: 0.8rem;
-    color: var(--text-muted);
-    margin-bottom: 1.2rem;
-    line-height: 1.4;
-  }
-
-  .timer-options {
-    display: flex;
-    gap: 0.5rem;
-    margin-bottom: 1.2rem;
-  }
-
-  .timer-options button {
-    flex: 1;
-    padding: 0.5rem 0.6rem;
-    border: 2px solid var(--border);
-    border-radius: 10px;
-    background: transparent;
-    font-family: 'DM Sans', sans-serif;
-    font-size: 0.88rem;
-    font-weight: 500;
-    color: var(--text);
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-
-  .timer-options button.active {
-    border-color: var(--accent-timer);
-    background: var(--accent-timer-light);
-    color: var(--accent-timer);
-  }
-
-  .timer-options button:hover:not(.active) { border-color: #aaa; }
-
-  .timer-display {
-    text-align: center;
-    margin-bottom: 1.1rem;
-  }
-
-  .timer-clock {
-    font-family: 'Fraunces', serif;
-    font-size: 4.5rem;
-    font-weight: 600;
-    letter-spacing: -0.03em;
-    line-height: 1;
-    color: var(--accent-timer);
-    transition: color 0.3s;
-  }
-
-  .timer-clock.warning { color: var(--accent-ibu); }
-  .timer-clock.done    { color: var(--accent-para); }
-
-  .timer-progress {
-    width: 100%;
-    height: 5px;
-    border-radius: 99px;
-    background: var(--border);
-    overflow: hidden;
-    margin-top: 0.75rem;
-  }
-
-  .timer-progress-bar {
-    height: 100%;
-    border-radius: 99px;
-    background: var(--accent-timer);
-    width: 100%;
-    transition: width 1s linear, background 0.3s;
-  }
-
-  .timer-progress-bar.warning { background: var(--accent-ibu); }
-  .timer-progress-bar.done    { background: var(--accent-para); }
-
-  .timer-controls {
-    display: flex;
-    gap: 0.5rem;
-    margin-bottom: 0.75rem;
-  }
-
-  .timer-controls button {
-    flex: 1;
-    padding: 0.75rem;
-    border: none;
-    border-radius: 12px;
-    font-family: 'DM Sans', sans-serif;
-    font-size: 0.95rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: transform 0.15s, box-shadow 0.15s;
-  }
-
-  .btn-start {
-    background: var(--accent-timer);
-    color: #fff;
-  }
-
-  .btn-start:hover { transform: translateY(-1px); box-shadow: var(--shadow-lg); }
-  .btn-start:active { transform: translateY(0); }
-
-  .btn-reset {
-    background: var(--border);
-    color: var(--text);
-    flex: 0 0 auto;
-    padding: 0.75rem 1.1rem;
-  }
-
-  .btn-reset:hover { background: #ccc; }
-
-  /* tap button */
-  .tap-btn {
-    width: 100%;
-    padding: 0.75rem;
-    border: 2px dashed var(--border);
-    border-radius: 12px;
-    background: transparent;
-    font-family: 'DM Sans', sans-serif;
-    font-size: 0.88rem;
-    color: var(--text-muted);
-    cursor: pointer;
-    transition: all 0.1s;
-    display: none;
-  }
-
-  .tap-btn:active {
-    background: var(--accent-timer-light);
-    border-color: var(--accent-timer);
-    color: var(--accent-timer);
-    transform: scale(0.98);
-  }
-
-  .tap-count {
-    font-family: 'Fraunces', serif;
-    font-weight: 600;
-    color: var(--accent-timer);
-  }
-
-  /* timer result */
-  .timer-result {
-    margin-top: 0.75rem;
-    padding: 0.9rem 1rem;
-    border-radius: 10px;
-    background: var(--accent-para-light);
-    border: 1px solid var(--accent-para-border);
-    font-size: 0.88rem;
-    color: var(--text);
-    display: none;
-    animation: fadeUp 0.4s ease;
-  }
-
-  .timer-result.visible { display: block; }
-
-  .timer-result .result-label {
-    font-size: 0.72rem;
-    color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    margin-bottom: 0.2rem;
-  }
-
-  .timer-result .result-rr {
-    font-family: 'Fraunces', serif;
-    font-size: 2rem;
-    font-weight: 600;
-    color: var(--accent-para);
-  }
-
-  .timer-result .result-interp {
-    margin-top: 0.35rem;
-    font-size: 0.82rem;
-    color: var(--text-muted);
-    line-height: 1.4;
-  }
-
-  /* ── Disclaimer ── */
-  .disclaimer {
-    margin-top: 1.5rem;
-    text-align: center;
-    font-size: 0.77rem;
-    color: var(--text-muted);
-    line-height: 1.5;
-    background: var(--card);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
-    padding: 1.1rem 1.6rem;
-  }
-
+  /* ── Aviso ── */
+  .disclaimer { font-size: 0.8125rem; color: var(--muted); line-height: 1.5; text-align: center; }
   .disclaimer strong { color: var(--danger); }
 
-  /* ── Reference Tables ── */
-  .ref-tables {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-    margin-top: 1.5rem;
-  }
-
-  .ref-table-card {
-    background: var(--card);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
-    padding: 1.4rem;
-    overflow-x: auto;
-  }
-
-  .ref-table-card h3 {
-    font-family: 'Fraunces', serif;
-    font-size: 1rem;
-    font-weight: 600;
-    margin-bottom: 0.9rem;
-    color: var(--text);
-  }
-
-  .ref-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.82rem;
-  }
-
-  .ref-table th {
-    background: #F4F1EC;
-    font-size: 0.72rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--text-muted);
-    padding: 0.5rem 0.7rem;
-    border-bottom: 2px solid var(--border);
-    text-align: center;
-    white-space: nowrap;
-  }
-
-  .ref-table td {
-    padding: 0.48rem 0.7rem;
-    border-bottom: 1px solid var(--border);
-    text-align: center;
-    color: var(--text);
-    white-space: nowrap;
-  }
-
-  .ref-table tr:last-child td { border-bottom: none; }
-
-  .ref-table tr:nth-child(even) td { background: #FAFAF8; }
-
-  .ref-table td:first-child {
-    font-weight: 600;
-    text-align: left;
-    color: var(--text);
-  }
-
-  .cetosis-negativa td { color: #2D7A4F; }
-  .cetosis-leve     td { color: #7A6B2D; }
-  .cetosis-moderada td { color: #B85C1F; }
-  .cetosis-grave    td { color: var(--danger); font-weight: 700; }
-
-  @media (max-width: 780px) {
-    .ref-tables { grid-template-columns: 1fr; }
-    .ref-table { font-size: 0.78rem; }
-    .ref-table th, .ref-table td { padding: 0.4rem 0.5rem; }
-  }
-
   /* ── Responsive ── */
-  @media (max-width: 780px) {
-    body { padding: 1.5rem 1rem 3rem; }
-    header h1 { font-size: 1.65rem; }
-    .main-grid { grid-template-columns: 1fr; }
-    .weight-row input { font-size: 2.2rem; }
-    .timer-clock { font-size: 3.5rem; }
-    .dose-grid { grid-template-columns: 1fr 1fr 1fr; }
-    .ref-table { font-size: 0.78rem; }
-    .ref-table th, .ref-table td { padding: 0.4rem 0.5rem; }
+  @media (max-width: 760px) {
+    .wrap { padding: 0 16px; }
+    .top { padding-top: 24px; }
+    .top h1 { font-size: 1.5rem; }
+    main { gap: 36px; padding-top: 24px; }
+    .grid-2, .rblocks { grid-template-columns: minmax(0, 1fr); }
+    .pb-label { display: none; }
+    .pb-field { flex: 1; }
+    .pb-field input { width: 100%; }
+    .pb-status { margin-left: 0; flex-basis: 100%; }
+    .card, .monitor { padding: 16px; }
+    .mon-top { grid-template-columns: minmax(0, 1fr); }
+    .seg { height: 42px; }
+    .mon-v { font-size: 2.75rem; }
   }
 
-  @media (max-width: 420px) {
-    .dose-grid { grid-template-columns: 1fr; }
+  @media (max-width: 520px) {
+    .tiles { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    .tile {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "l v" "s v";
+      align-items: center; column-gap: 12px; text-align: left; padding: 10px 14px;
+    }
+    .t-label { grid-area: l; color: var(--ink); font-weight: 500; }
+    .t-sub { grid-area: s; }
+    .t-val { grid-area: v; font-size: 1.5rem; }
+    .check { font-size: 0.8125rem; padding: 8px 10px; gap: 8px; }
+    .vitals { padding-left: 10px; padding-right: 10px; }
+    .vitals h3, .vitals .hint { padding-left: 6px; }
+    .vitals table { font-size: 0.75rem; }
+    .vitals th, .vitals td { padding-left: 2px; padding-right: 2px; }
+    .vitals th:first-child, .vitals td:first-child { padding-left: 6px; }
+    .labs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ceto { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
   }
 </style>
 </head>
 <body>
 
-<header>
-  <div class="header-badge">💊 Herramienta clínica</div>
-  <h1>Herramienta de Triaje Avanzado</h1>
-  <p>Dosis pediátricas de Paracetamol e Ibuprofeno · Temporizador de frecuencia respiratoria</p>
+<header class="wrap top">
+  <span class="capsule" aria-hidden="true"></span>
+  <div>
+    <h1>Herramienta de Triaje Avanzado</h1>
+    <p>Dosis por peso, rehidratación intravenosa y frecuencia respiratoria para urgencias de pediatría.</p>
+  </div>
 </header>
 
-<div class="container">
-  <div class="main-grid">
-
-    <!-- ── Columna izquierda: Calculadora ── -->
-    <div class="col-calc">
-      <div class="section-label">💊 Calculadora de dosis</div>
-
-      <div class="input-card">
-        <label for="peso">Peso del paciente</label>
-        <div class="weight-row">
-          <input type="number" id="peso" min="1" max="150" step="0.1" placeholder="0" autofocus>
-          <span class="unit">kg</span>
-        </div>
-        <div class="error-msg" id="error"></div>
-        <button class="btn-calc" onclick="calcular()">Calcular dosis</button>
-
-        <div class="ratio-chips">
-          <div class="ratio-chip para-chip">
-            <span class="chip-dot">🟢</span>
-            <div>
-              <div class="chip-name">Paracetamol</div>
-              <div class="chip-values">15 mg/kg/dosis · máx 60 mg/kg/día</div>
-            </div>
-          </div>
-          <div class="ratio-chip ibu-chip">
-            <span class="chip-dot">🟠</span>
-            <div>
-              <div class="chip-name">Ibuprofeno</div>
-              <div class="chip-values">6.6 mg/kg/dosis · máx 40 mg/kg/día</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="results" id="results">
-        <!-- Paracetamol -->
-        <div class="drug-card paracetamol">
-          <div class="drug-header">
-            <div class="drug-icon">🟢</div>
-            <div>
-              <div class="drug-name">Paracetamol</div>
-              <div class="drug-subtitle">Antipirético / Analgésico</div>
-            </div>
-          </div>
-          <div class="dose-grid">
-            <div class="dose-item">
-              <div class="dose-label">Dosis / toma</div>
-              <div class="dose-value" id="para-dose">—</div>
-            </div>
-            <div class="dose-item">
-              <div class="dose-label">Máx. diario</div>
-              <div class="dose-value" id="para-max">—</div>
-            </div>
-            <div class="dose-item">
-              <div class="dose-label">Jarabe 100 mg/mL</div>
-              <div class="dose-value" id="para-jarabe">—</div>
-            </div>
-          </div>
-          <div class="drug-notes">
-            ⏱ Cada <strong>6–8 h</strong>. Máx. 4 tomas/día. No exceder 4 g/día (adultos) ni 75 mg/kg/día (niños).
-          </div>
-        </div>
-
-        <!-- Ibuprofeno -->
-        <div class="drug-card ibuprofeno">
-          <div class="drug-header">
-            <div class="drug-icon">🟠</div>
-            <div>
-              <div class="drug-name">Ibuprofeno</div>
-              <div class="drug-subtitle">AINE — Antiinflamatorio No Esteroideo</div>
-            </div>
-          </div>
-          <div class="dose-grid">
-            <div class="dose-item">
-              <div class="dose-label">Dosis / toma</div>
-              <div class="dose-value" id="ibu-dose">—</div>
-            </div>
-            <div class="dose-item">
-              <div class="dose-label">Máx. diario</div>
-              <div class="dose-value" id="ibu-max">—</div>
-            </div>
-            <div class="dose-item">
-              <div class="dose-label">Jarabe 20 mg/mL</div>
-              <div class="dose-value" id="ibu-jarabe">—</div>
-            </div>
-          </div>
-          <div class="drug-notes">
-            ⏱ Cada <strong>6–8 h</strong>. Máx. 3–4 tomas/día. No exceder 40 mg/kg/día (niños) ni 1200 mg/día sin receta.
-          </div>
-        </div>
-      </div>
+<div class="pbar">
+  <div class="wrap pbar-in">
+    <label class="pb-label" for="peso">Peso del paciente</label>
+    <div class="pb-field">
+      <input type="number" id="peso" inputmode="decimal" min="1" max="150" step="0.1" placeholder="0" autofocus aria-label="Peso del paciente en kilos">
+      <span>kg</span>
     </div>
-
-    <!-- ── Columna derecha: Temporizador ── -->
-    <div class="col-timer">
-      <div class="section-label">🫁 Frecuencia respiratoria</div>
-
-      <div class="timer-card">
-        <h2>Temporizador FR</h2>
-        <p class="timer-subtitle">Selecciona la duración, pulsa iniciar y toca el botón con cada respiración.</p>
-
-        <div class="timer-options">
-          <button onclick="selectDuration(60)" id="opt-60" class="active">1 min</button>
-          <button onclick="selectDuration(30)" id="opt-30">30 s</button>
-          <button onclick="selectDuration(15)" id="opt-15">15 s</button>
-        </div>
-
-        <div class="timer-display">
-          <div class="timer-clock" id="timer-clock">1:00</div>
-          <div class="timer-progress"><div class="timer-progress-bar" id="timer-bar"></div></div>
-        </div>
-
-        <div class="timer-controls">
-          <button class="btn-start" id="btn-start" onclick="toggleTimer()">Iniciar</button>
-          <button class="btn-reset" onclick="resetTimer()">↺</button>
-        </div>
-
-        <button class="tap-btn" id="tap-btn" onclick="tapBreath()">
-          Toca por cada respiración &nbsp;·&nbsp; <span class="tap-count" id="tap-count">0</span>
-        </button>
-
-        <div class="timer-result" id="timer-result">
-          <div class="result-label">Frecuencia Respiratoria</div>
-          <div><span class="result-rr" id="result-rr">—</span> <span style="font-size:0.95rem;color:var(--text-muted)">rpm</span></div>
-          <div class="result-interp" id="result-interp"></div>
-        </div>
-      </div>
-    </div>
-
-  </div><!-- /main-grid -->
-
-  <!-- ── Tablas de referencia ── -->
-  <div class="ref-tables">
-
-    <!-- Tabla Cetosis -->
-    <div class="ref-table-card">
-      <h3>🔬 Clasificación de Cetosis</h3>
-      <table class="ref-table">
-        <thead>
-          <tr>
-            <th>Grado</th>
-            <th>Cetonemia (mmol/l)</th>
-            <th>Cetonuria (-/++++)</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr class="cetosis-negativa">
-            <td>Negativa</td>
-            <td>≤ 0.4</td>
-            <td>−</td>
-          </tr>
-          <tr class="cetosis-leve">
-            <td>Leve</td>
-            <td>0.5 – 0.9</td>
-            <td>+</td>
-          </tr>
-          <tr class="cetosis-moderada">
-            <td>Moderada</td>
-            <td>1.0 – 2.9</td>
-            <td>++</td>
-          </tr>
-          <tr class="cetosis-grave">
-            <td>Grave</td>
-            <td>≥ 3.0</td>
-            <td>+++/++++</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <!-- Tabla Constantes vitales por edad -->
-    <div class="ref-table-card">
-      <h3>📊 Constantes Vitales Pediátricas por Edad</h3>
-      <table class="ref-table">
-        <thead>
-          <tr>
-            <th>Edad</th>
-            <th>Peso (kg)</th>
-            <th>FC (lpm)</th>
-            <th>FR (rpm)</th>
-            <th>TAS (mmHg)</th>
-            <th>TAD (mmHg)</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>RN</td>
-            <td>3 – 4</td>
-            <td>120 – 180</td>
-            <td>30 – 50</td>
-            <td>50 – 75</td>
-            <td>30 – 50</td>
-          </tr>
-          <tr>
-            <td>6 m – 1 año</td>
-            <td>7 – 10</td>
-            <td>100 – 130</td>
-            <td>20 – 40</td>
-            <td>80 – 100</td>
-            <td>45 – 65</td>
-          </tr>
-          <tr>
-            <td>1 – 2 años</td>
-            <td>10 – 12</td>
-            <td>95 – 125</td>
-            <td>20 – 30</td>
-            <td>80 – 105</td>
-            <td>45 – 70</td>
-          </tr>
-          <tr>
-            <td>2 – 3 años</td>
-            <td>12 – 14</td>
-            <td>90 – 120</td>
-            <td>15 – 25</td>
-            <td>80 – 120</td>
-            <td>50 – 80</td>
-          </tr>
-          <tr>
-            <td>3 – 6 años</td>
-            <td>14 – 19</td>
-            <td>85 – 115</td>
-            <td>15 – 20</td>
-            <td>80 – 120</td>
-            <td>50 – 80</td>
-          </tr>
-          <tr>
-            <td>6 – 8 años</td>
-            <td>19 – 26</td>
-            <td>80 – 110</td>
-            <td>15 – 20</td>
-            <td>85 – 130</td>
-            <td>55 – 90</td>
-          </tr>
-          <tr>
-            <td>8 – 10 años</td>
-            <td>26 – 32</td>
-            <td>75 – 105</td>
-            <td>13 – 15</td>
-            <td>85 – 130</td>
-            <td>55 – 90</td>
-          </tr>
-          <tr>
-            <td>&gt;10 – 14 años</td>
-            <td>32 – 50</td>
-            <td>70 – 100</td>
-            <td>13 – 15</td>
-            <td>90 – 140</td>
-            <td>60 – 95</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-  </div>
-
-  <div class="disclaimer">
-    <strong>⚠ Aviso importante:</strong> Esta herramienta es solo orientativa y <strong>no sustituye</strong> el criterio de un profesional de la salud. Consulta siempre con un médico o farmacéutico antes de administrar cualquier medicamento.
+    <button class="btn-primary" onclick="calcular()">Calcular</button>
+    <p class="pb-status" id="estado" role="status" aria-live="polite">Introduce el peso y pulsa Calcular.</p>
   </div>
 </div>
 
+<main class="wrap">
+
+  <!-- ── Dosis ── -->
+  <section aria-labelledby="h-dosis">
+    <div class="sec-head">
+      <h2 id="h-dosis">Dosis por peso</h2>
+      <p>Debajo de cada resultado aparece la regla que se ha usado.</p>
+    </div>
+
+    <div class="grid-2">
+      <article class="card drug" style="--c: var(--para)">
+        <header class="drug-head">
+          <span class="swatch"></span>
+          <div><h3>Paracetamol</h3><p>Antipirético y analgésico</p></div>
+        </header>
+        <div class="tiles">
+          <div class="tile"><span class="t-label">Dosis por toma</span><span class="t-val"><b id="para-dose" data-out>—</b><small>mg</small></span><span class="t-sub">15 mg/kg</span></div>
+          <div class="tile"><span class="t-label">Jarabe 100 mg/mL</span><span class="t-val"><b id="para-jarabe" data-out>—</b><small>mL</small></span><span class="t-sub">por toma</span></div>
+          <div class="tile"><span class="t-label">Máximo diario</span><span class="t-val"><b id="para-max" data-out>—</b><small>mg/día</small></span><span class="t-sub">60 mg/kg/día</span></div>
+        </div>
+        <p class="note">Cada <strong>6–8 h</strong>. Máximo 4 tomas al día. No exceder 4 g/día en adultos ni 75 mg/kg/día en niños.</p>
+      </article>
+
+      <article class="card drug" style="--c: var(--ibu)">
+        <header class="drug-head">
+          <span class="swatch"></span>
+          <div><h3>Ibuprofeno</h3><p>Antiinflamatorio no esteroideo (AINE)</p></div>
+        </header>
+        <div class="tiles">
+          <div class="tile"><span class="t-label">Dosis por toma</span><span class="t-val"><b id="ibu-dose" data-out>—</b><small>mg</small></span><span class="t-sub">6.6 mg/kg, máx. 400</span></div>
+          <div class="tile"><span class="t-label">Jarabe 20 mg/mL</span><span class="t-val"><b id="ibu-jarabe" data-out>—</b><small>mL</small></span><span class="t-sub">peso ÷ 3</span></div>
+          <div class="tile"><span class="t-label">Máximo diario</span><span class="t-val"><b id="ibu-max" data-out>—</b><small>mg/día</small></span><span class="t-sub">40 mg/kg/día</span></div>
+        </div>
+        <p class="note">Cada <strong>6–8 h</strong>. Máximo 3–4 tomas al día. No exceder 40 mg/kg/día en niños ni 1200 mg/día sin receta.</p>
+      </article>
+
+      <article class="card drug" style="--c: var(--met)">
+        <header class="drug-head">
+          <span class="swatch"></span>
+          <div><h3>Metalgial</h3><p>Metamizol, gotas orales 500 mg/mL</p></div>
+        </header>
+        <div class="tiles">
+          <div class="tile"><span class="t-label">Dosis por toma</span><span class="t-val"><b id="met-dose" data-out>—</b><small>mg</small></span><span class="t-sub">20 mg/kg, máx. 1000</span></div>
+          <div class="tile"><span class="t-label">Gotas</span><span class="t-val"><b id="met-gotas" data-out>—</b><small>gotas</small></span><span class="t-sub">= <span id="met-ml" data-out>—</span> mL</span></div>
+          <div class="tile"><span class="t-label">Máximo diario</span><span class="t-val"><b id="met-max" data-out>—</b><small>mg/día</small></span><span class="t-sub">según ficha técnica</span></div>
+        </div>
+        <p class="note">Cada <strong>6–8 h</strong>. 1 gota = 25 mg. Contraindicado si hay agranulocitosis previa, alergia a pirazolonas, déficit de G6PD o porfiria.
+          <span class="alerta" id="met-aviso" hidden></span></p>
+      </article>
+
+      <article class="card drug" style="--c: var(--nb)">
+        <header class="drug-head">
+          <span class="swatch"></span>
+          <div><h3>Necesidades basales</h3><p>Líquidos de mantenimiento, Holliday-Segar</p></div>
+        </header>
+        <div class="tiles">
+          <div class="tile"><span class="t-label">Volumen diario</span><span class="t-val"><b id="nb-diario" data-out>—</b><small>mL/día</small></span><span class="t-sub">100 / 50 / 20 mL/kg</span></div>
+          <div class="tile"><span class="t-label">Ritmo horario</span><span class="t-val"><b id="nb-horario" data-out>—</b><small>mL/h</small></span><span class="t-sub">volumen ÷ 24</span></div>
+          <div class="tile"><span class="t-label">Ritmo por minuto</span><span class="t-val"><b id="nb-minuto" data-out>—</b><small>mL/min</small></span><span class="t-sub">ritmo ÷ 60</span></div>
+        </div>
+        <p class="note">100 mL/kg los primeros 10 kg, 50 mL/kg de 10 a 20 kg y 20 mL/kg por encima. Solo mantenimiento: no incluye déficit ni pérdidas. <strong>No aplicable a neonatos.</strong></p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ── Frecuencia respiratoria ── -->
+  <section aria-labelledby="h-fr">
+    <div class="sec-head">
+      <h2 id="h-fr">Frecuencia respiratoria</h2>
+      <p>Cuenta las respiraciones y compáralas con el rango normal para la edad.</p>
+    </div>
+
+    <div class="grid-2">
+      <article class="monitor" aria-label="Contador de frecuencia respiratoria">
+        <div class="mon-top">
+          <select id="fr-edad" onchange="pintarFR()" aria-label="Edad del paciente">
+            <option value="">Selecciona la edad</option>
+            <option value="30-50">RN (30–50 rpm)</option>
+            <option value="20-40">6 meses – 1 año (20–40 rpm)</option>
+            <option value="20-30">1 – 2 años (20–30 rpm)</option>
+            <option value="15-25">2 – 3 años (15–25 rpm)</option>
+            <option value="15-20">3 – 6 años (15–20 rpm)</option>
+            <option value="15-20">6 – 8 años (15–20 rpm)</option>
+            <option value="13-15">8 – 10 años (13–15 rpm)</option>
+            <option value="13-15">&gt;10 – 14 años (13–15 rpm)</option>
+            <option value="12-20">Adulto (12–20 rpm)</option>
+          </select>
+          <div class="seg" role="group" aria-label="Duración del conteo">
+            <button id="opt-60" class="active" aria-pressed="true" onclick="selectDuration(60)">1 min</button>
+            <button id="opt-30" aria-pressed="false" onclick="selectDuration(30)">30 s</button>
+            <button id="opt-15" aria-pressed="false" onclick="selectDuration(15)">15 s</button>
+          </div>
+        </div>
+
+        <div class="mon-read">
+          <div><span class="mon-k">Tiempo</span><span class="mon-v" id="timer-clock">1:00</span></div>
+          <div class="r"><span class="mon-k">Respiraciones</span><span class="mon-v trace" id="tap-count">0</span></div>
+        </div>
+
+        <svg class="wave" viewBox="0 0 600 96" preserveAspectRatio="none" aria-hidden="true">
+          <path id="wave-path" d="M0 74" vector-effect="non-scaling-stroke"/>
+          <line id="wave-cursor" x1="0" x2="0" y1="0" y2="96" vector-effect="non-scaling-stroke"/>
+        </svg>
+
+        <div class="mon-result" id="timer-result" aria-live="polite">
+          <span class="rr" id="result-rr"></span>
+          <span id="result-interp"></span>
+        </div>
+
+        <div class="mon-ctrl">
+          <button class="btn-mon" id="btn-start" onclick="toggleTimer()">Iniciar</button>
+          <button class="btn-ghost" onclick="resetTimer()">Reiniciar</button>
+        </div>
+        <button class="tap" id="tap-btn" onclick="tapBreath()" disabled>Respiración</button>
+      </article>
+
+      <article class="card vitals">
+        <h3>Constantes vitales por edad</h3>
+        <p class="hint">Toca una fila para usar su rango en el contador.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Edad</th><th>Peso<small>kg</small></th><th>FC<small>lpm</small></th><th class="fr">FR<small>rpm</small></th><th>TAS<small>mmHg</small></th><th>TAD<small>mmHg</small></th></tr>
+            </thead>
+            <tbody id="vitals-body">
+              <tr tabindex="0"><td>RN</td><td>3–4</td><td>120–180</td><td class="fr">30–50</td><td>50–75</td><td>30–50</td></tr>
+              <tr tabindex="0"><td>6 m–1 año</td><td>7–10</td><td>100–130</td><td class="fr">20–40</td><td>80–100</td><td>45–65</td></tr>
+              <tr tabindex="0"><td>1–2 años</td><td>10–12</td><td>95–125</td><td class="fr">20–30</td><td>80–105</td><td>45–70</td></tr>
+              <tr tabindex="0"><td>2–3 años</td><td>12–14</td><td>90–120</td><td class="fr">15–25</td><td>80–120</td><td>50–80</td></tr>
+              <tr tabindex="0"><td>3–6 años</td><td>14–19</td><td>85–115</td><td class="fr">15–20</td><td>80–120</td><td>50–80</td></tr>
+              <tr tabindex="0"><td>6–8 años</td><td>19–26</td><td>80–110</td><td class="fr">15–20</td><td>85–130</td><td>55–90</td></tr>
+              <tr tabindex="0"><td>8–10 años</td><td>26–32</td><td>75–105</td><td class="fr">13–15</td><td>85–130</td><td>55–90</td></tr>
+              <tr tabindex="0"><td>&gt;10–14 años</td><td>32–50</td><td>70–100</td><td class="fr">13–15</td><td>90–140</td><td>60–95</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ── Rehidratación intravenosa rápida ── -->
+  <section aria-labelledby="h-rir">
+    <div class="sec-head">
+      <h2 id="h-rir">Rehidratación intravenosa rápida (RIR)</h2>
+      <p>Protocolo de Urgencias de Pediatría, HMI Teresa Herrera, CHUAC (febrero 2023). Usa el peso de arriba; rellena solo los datos que tengas.</p>
+    </div>
+
+    <div class="card rir">
+      <div class="grid-2 rir-in">
+        <div class="col">
+          <fieldset>
+            <legend>Escala de Gorelick</legend>
+            <p class="hint">Marca los signos presentes. Cada uno suma 1 punto.</p>
+            <div class="checks">
+              <label class="check"><input type="checkbox" class="gor"> Elasticidad cutánea disminuida</label>
+              <label class="check"><input type="checkbox" class="gor"> Relleno capilar &gt; 2 s</label>
+              <label class="check"><input type="checkbox" class="gor"> Mucosas secas</label>
+              <label class="check"><input type="checkbox" class="gor"> Ojos hundidos</label>
+              <label class="check"><input type="checkbox" class="gor"> Mal estado general</label>
+              <label class="check"><input type="checkbox" class="gor"> Pulso radial débil</label>
+              <label class="check"><input type="checkbox" class="gor"> Ausencia de lágrimas</label>
+              <label class="check"><input type="checkbox" class="gor"> Taquicardia &gt; 150 lpm</label>
+              <label class="check"><input type="checkbox" class="gor"> Respiración alterada</label>
+              <label class="check"><input type="checkbox" class="gor"> Diuresis disminuida</label>
+            </div>
+          </fieldset>
+          <div class="gor-out" id="gorelick-out" aria-live="polite"></div>
+        </div>
+
+        <div class="col">
+          <fieldset class="contra">
+            <legend>Criterios para no hacer RIR</legend>
+            <div class="checks">
+              <label class="check"><input type="checkbox" class="contra"> Inestabilidad hemodinámica</label>
+              <label class="check"><input type="checkbox" class="contra"> Menor de 6 meses</label>
+              <label class="check"><input type="checkbox" class="contra"> Cardiopatía</label>
+              <label class="check"><input type="checkbox" class="contra"> Nefropatía</label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Datos y analítica</legend>
+            <div class="labs">
+              <label>Deshidratación (%)<input type="number" id="r-desh" step="0.5" placeholder="5"></label>
+              <label>Glucemia (mg/dL)<input type="number" id="r-gluc" step="1" placeholder="80"></label>
+              <label>Cetonemia (mmol/L)<input type="number" id="r-cet" step="0.1" placeholder="0.5"></label>
+              <label>pH<input type="number" id="r-ph" step="0.01" placeholder="7.35"></label>
+              <label>EB (mEq/L, con signo)<input type="number" id="r-eb" step="0.1" placeholder="-10"></label>
+              <label>Sodio (mEq/L)<input type="number" id="r-na" step="1" placeholder="138"></label>
+            </div>
+          </fieldset>
+          <div>
+            <p class="ceto-title">Grado de cetosis (se marca al introducir la cetonemia)</p>
+            <div class="ceto">
+              <div class="ceto-tile" style="--g: var(--ok)"><b>Negativa</b>≤ 0.4 mmol/L<br>Orina −</div>
+              <div class="ceto-tile" style="--g: var(--leve)"><b>Leve</b>0.5 – 0.9<br>Orina +</div>
+              <div class="ceto-tile" style="--g: var(--ibu)"><b>Moderada</b>1.0 – 2.9<br>Orina ++</div>
+              <div class="ceto-tile" style="--g: var(--danger)"><b>Grave</b>≥ 3.0<br>Orina +++/++++</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="rir-out" id="rehid-out"></div>
+    </div>
+  </section>
+
+  <p class="disclaimer">
+    <strong>Aviso importante:</strong> esta herramienta es solo orientativa y <strong>no sustituye</strong> el criterio de un profesional de la salud. Consulta siempre con un médico o farmacéutico antes de administrar cualquier medicamento.
+  </p>
+</main>
+
 <script>
-  const pesoInput = document.getElementById('peso');
-  const errorEl   = document.getElementById('error');
-  const resultsEl = document.getElementById('results');
+  const $ = id => document.getElementById(id);
+  const pesoInput = $('peso');
+  const estado    = $('estado');
+  let pesoCalc = null;
+
+  function setEstado(msg, tipo) {
+    estado.textContent = msg;
+    estado.className = 'pb-status' + (tipo ? ' ' + tipo : '');
+  }
+  function showError(msg) { setEstado(msg, 'err'); }
+
+  // Vacía todos los resultados de dosis
+  function vaciar() {
+    document.querySelectorAll('[data-out]').forEach(e => e.textContent = '—');
+    $('met-aviso').hidden = true;
+  }
 
   pesoInput.addEventListener('keydown', e => { if (e.key === 'Enter') calcular(); });
 
+  // Si cambia el peso, se borran los resultados anteriores hasta volver a calcular
+  pesoInput.addEventListener('input', () => {
+    const habia = pesoCalc !== null;
+    pesoCalc = null;
+    vaciar();
+    calcularRehid();
+    if (habia) setEstado('Has cambiado el peso: pulsa Calcular para actualizar.', 'warn');
+    else setEstado('Introduce el peso y pulsa Calcular.');
+  });
+
+  function basales(p) {
+    return Math.min(p, 10) * 100 + Math.min(Math.max(p - 10, 0), 10) * 50 + Math.max(p - 20, 0) * 20;
+  }
+
+  const put = (id, v) => { $(id).textContent = v; };
+
   function calcular() {
     const peso = parseFloat(pesoInput.value);
-    errorEl.classList.remove('visible');
-    resultsEl.classList.remove('visible');
+    if (!peso || peso <= 0 || peso > 200) {
+      pesoCalc = null; vaciar(); calcularRehid();
+      showError(peso > 200 ? 'El peso parece demasiado alto. Revisa el valor.' : 'Introduce un peso válido mayor que 0.');
+      return;
+    }
 
-    if (!peso || peso <= 0) { showError('Introduce un peso válido mayor que 0.'); return; }
-    if (peso > 200)         { showError('El peso introducido parece demasiado alto. Verifica el valor.'); return; }
-
-    // Paracetamol
+    // Paracetamol: 15 mg/kg/toma (máx. 1 g), 60 mg/kg/día (máx. 4 g)
     const paraDose   = Math.min(peso * 15, 1000);
     const paraMaxDia = Math.min(peso * 60, 4000);
-    const paraJarabe = paraDose / 100;
+    put('para-dose',   paraDose.toFixed(0));
+    put('para-jarabe', (paraDose / 100).toFixed(1));
+    put('para-max',    paraMaxDia.toFixed(0));
 
-    document.getElementById('para-dose').innerHTML   = `${paraDose.toFixed(0)} <span class="dose-unit">mg</span>`;
-    document.getElementById('para-max').innerHTML    = `${paraMaxDia.toFixed(0)} <span class="dose-unit">mg/día</span>`;
-    document.getElementById('para-jarabe').innerHTML = `${paraJarabe.toFixed(1)} <span class="dose-unit">mL</span>`;
-
-    // Ibuprofeno
-    const ibuJarabeMl = peso / 3;
+    // Ibuprofeno: peso ÷ 3 = mL de jarabe 20 mg/mL (tope 20 mL = 400 mg por toma)
+    const ibuJarabeMl = Math.min(peso / 3, 20);
     const ibuDose     = ibuJarabeMl * 20;
     const ibuMaxDia   = Math.min(peso * 40, 1200);
+    put('ibu-dose',   ibuDose.toFixed(0));
+    put('ibu-jarabe', ibuJarabeMl.toFixed(1));
+    put('ibu-max',    ibuMaxDia.toFixed(0));
 
-    document.getElementById('ibu-dose').innerHTML    = `${ibuDose.toFixed(0)} <span class="dose-unit">mg</span>`;
-    document.getElementById('ibu-max').innerHTML     = `${ibuMaxDia.toFixed(0)} <span class="dose-unit">mg/día</span>`;
-    document.getElementById('ibu-jarabe').innerHTML  = `${ibuJarabeMl.toFixed(1)} <span class="dose-unit">mL</span>`;
+    // Metalgial (metamizol 500 mg/mL, 20 gotas/mL): 20 mg/kg/toma, tope 1000 mg
+    // Tramos de ficha técnica: [peso menor que, máx. por toma mg, máx. diario mg]
+    const tramo = [[9,125,500],[16,250,1000],[24,375,1500],[31,500,2000],[46,750,3000],[53.01,875,3500],[Infinity,1000,4000]]
+                  .find(t => peso < t[0]);
+    const metDose = Math.min(peso * 20, 1000);
+    const metMax  = Math.min(metDose * 4, tramo[2]);
+    put('met-dose',  metDose.toFixed(0));
+    put('met-gotas', Math.round(metDose / 25));
+    put('met-ml',    (metDose / 500).toFixed(2));
+    put('met-max',   metMax.toFixed(0));
+    const aviso = $('met-aviso');
+    aviso.hidden = !(metDose > tramo[1]);
+    aviso.textContent = `Supera el máximo por toma de ficha técnica para este peso (${tramo[1]} mg).`;
 
-    resultsEl.classList.add('visible');
-    resultsEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    // Necesidades basales (Holliday-Segar)
+    const nbDiario  = basales(peso);
+    const nbHorario = nbDiario / 24;
+    put('nb-diario',  nbDiario.toFixed(0));
+    put('nb-horario', nbHorario.toFixed(1));
+    put('nb-minuto',  (nbHorario / 60).toFixed(2));
+
+    pesoCalc = peso;
+    calcularRehid();
+    setEstado(`Resultados para ${peso} kg.`, 'ok');
   }
 
-  function showError(msg) {
-    errorEl.textContent = msg;
-    errorEl.classList.add('visible');
+  // ── Rehidratación intravenosa rápida (protocolo CHUAC) ──
+  const num = id => { const v = parseFloat($(id).value); return isNaN(v) ? null : v; };
+  const fila = (t, v) => `<dt>${t}</dt><dd>${v}</dd>`;
+  const bloque = (titulo, filas, nota, on) =>
+    `<div class="rblock${on ? ' on' : ''}"><h3>${titulo}</h3>${filas ? `<dl>${filas}</dl>` : ''}${nota ? `<p>${nota}</p>` : ''}</div>`;
+
+  function pintarCetosis() {
+    const c = num('r-cet');
+    const i = c === null ? -1 : c < 0.5 ? 0 : c < 1 ? 1 : c < 3 ? 2 : 3;
+    document.querySelectorAll('.ceto-tile').forEach((t, k) => t.classList.toggle('sel', k === i));
   }
 
-  // ── Breathing Timer ──
+  function calcularRehid() {
+    const puntos = document.querySelectorAll('.gor:checked').length;
+    const g = puntos === 0 ? '' : puntos <= 2 ? 'leve' : puntos <= 6 ? 'moderada' : 'grave';
+    const grado = { '': 'sin signos', leve: 'leve (&lt;5%)', moderada: 'moderada (6–10%)', grave: 'grave (&gt;10%)' }[g];
+    const gorOut = $('gorelick-out');
+    gorOut.dataset.g = g;
+    gorOut.innerHTML = `<strong>${puntos} / 10</strong> · Deshidratación ${grado}` +
+      (puntos >= 3 ? '. RIR indicada.' : puntos > 0 ? '. RIR solo si fracasa la rehidratación oral.' : '');
+
+    pintarCetosis();
+
+    const out = $('rehid-out');
+    const p = pesoCalc;
+    if (!p) { out.innerHTML = '<p class="empty">Introduce el peso arriba y pulsa <strong>Calcular</strong> para ver volúmenes y correcciones.</p>'; return; }
+
+    const desh = num('r-desh'), gluc = num('r-gluc'), cet = num('r-cet'), ph = num('r-ph'), eb = num('r-eb'), na = num('r-na');
+
+    const motivos = [...document.querySelectorAll('.contra:checked')].map(c => c.parentElement.textContent.trim());
+    if (na !== null && (na < 130 || na > 150)) motivos.push(`Sodio ${na} mEq/L (fuera de 130–150)`);
+    const noRIR = motivos.length > 0;
+
+    let html = '';
+    if (noRIR) html += `<div class="alert"><strong>RIR no indicada:</strong> ${motivos.join(', ')}.</div>`;
+    if (eb !== null && eb > 0) html += '<div class="alert">El EB introducido es positivo. Si es un déficit, escríbelo con signo negativo (p. ej. −14).</div>';
+    html += '<div class="rblocks">';
+
+    // 1. Pauta RIR: SSF 20 mL/kg en 2 h (máx. 700 mL); SG50% 25 mL por cada 500 mL. Ondansetrón 0.15 mg/kg (máx. 8 mg)
+    const vol = Math.min(p * 20, 700);
+    const conGluc = (gluc !== null && gluc < 75) || (cet !== null && cet > 1);
+    const ond = fila('Ondansetrón i.v. (0.15 mg/kg, máx. 8 mg)', `${Math.min(p * 0.15, 8).toFixed(2)} mg`);
+    html += noRIR
+      ? bloque('Pauta de RIR', ond, 'No se calcula el suero: hay un criterio de exclusión. Ondansetrón: valorar según clínica.')
+      : bloque('Pauta de RIR en 2 horas',
+          fila('SSF 0.9% (20 mL/kg, máx. 700 mL)', `${vol.toFixed(0)} mL`) +
+          fila('Ritmo', `${(vol / 2).toFixed(0)} mL/h`) +
+          fila('Glucosado 50% a añadir', `${(vol * 0.05).toFixed(1)} mL`) + ond,
+          (conGluc ? '<strong>Añadir glucosa:</strong> glucemia &lt; 75 mg/dL o cetonemia &gt; 1 mmol/L.'
+                   : 'Glucosa no indispensable salvo glucemia &lt; 75 mg/dL o cetonemia &gt; 1 mmol/L.') +
+          ' Ondansetrón: valorar según clínica.', true);
+
+    // 2. Mantenimiento y déficit
+    const nb = basales(p);
+    let fl = fila('NNBB (SSF + glucosa 5%)', `${nb.toFixed(0)} mL/24 h`);
+    if (desh !== null && desh > 0) fl += fila(`Déficit de líquidos (${desh}% × 10 × kg)`, `${(desh * 10 * p).toFixed(0)} mL`);
+    fl += fila('Potasio en las NNBB (10 mEq/500 mL)', `${(nb / 50).toFixed(0)} mEq/24 h`) +
+          fila('Reponer por diarrea (5–10 mL/kg)', `${(p * 5).toFixed(0)}–${(p * 10).toFixed(0)} mL SSF`) +
+          fila('Reponer por vómito (2 mL/kg)', `${(p * 2).toFixed(0)} mL SSF`);
+    html += bloque('Suero de mantenimiento', fl,
+      (desh === null ? 'Introduce el % de deshidratación para calcular el déficit. ' : '') +
+      'Potasio solo si fluidoterapia &gt; 6 h y función renal normal confirmada.');
+
+    // 3. Acidosis: déficit HCO3 = 0.3 × EB × kg; se corrige 1/3 con bicarbonato 1M (1 mEq = 1 mL)
+    const acid = (ph !== null && ph < 7.15) || (eb !== null && eb < -12);
+    let fa = '', na4 = '';
+    if (acid && eb !== null && eb < 0) {
+      const def = 0.3 * -eb * p;
+      fa = fila('Déficit total (0.3 × EB × kg)', `${def.toFixed(1)} mEq`) +
+           fila('Corregir 1/3 con bicarbonato 1M', `${(def / 3).toFixed(1)} mEq = ${(def / 3).toFixed(1)} mL`);
+      na4 = 'Añadido al suero de rehidratación rápida. Control con gasometría; valorar otro 1/3 en el mantenimiento.';
+    } else if (acid) na4 = 'pH &lt; 7.15: introduce el EB para calcular el bicarbonato.';
+    else na4 = ph === null && eb === null ? 'Introduce pH y EB.' : 'Sin criterio de corrección (pH &lt; 7.15 o EB &lt; −12).';
+    if (acid) na4 += ' Ojo con el K⁺: cada 0.1 que baja el pH lo eleva 0.6 mEq/L (hipoK⁺ oculta).';
+    html += bloque('Acidosis metabólica', fa, na4, acid);
+
+    // 4. Hipoglucemia
+    html += bloque('Hipoglucemia sintomática o no corregida', fila('Glucosado 10% (3 mL/kg)', `${(p * 3).toFixed(0)} mL`),
+      'Glucemia capilar a los 30 min: repetir bolo o iniciar NNBB con SG10% + iones.');
+
+    out.innerHTML = html + '</div>';
+  }
+
+  document.querySelectorAll('.rir input').forEach(i => i.addEventListener('input', calcularRehid));
+  calcularRehid();
+
+  // ── Contador de frecuencia respiratoria ──
   let timerDuration  = 60;
   let timerRemaining = 60;
   let timerInterval  = null;
   let timerRunning   = false;
   let tapCount       = 0;
+  let taps           = [];   // segundo en que se marcó cada respiración
+  let t0 = 0, acumulado = 0, raf = null;
+  let ultimaFR = null;
+
+  function elapsedNow() {
+    if (!timerRunning) return acumulado;
+    return Math.min((performance.now() - t0) / 1000, timerDuration - timerRemaining + 1, timerDuration);
+  }
 
   function selectDuration(secs) {
     if (timerRunning) return;
     timerDuration = secs;
-    timerRemaining = secs;
-    ['60','30','15'].forEach(s => document.getElementById('opt-'+s).classList.remove('active'));
-    document.getElementById('opt-'+secs).classList.add('active');
-    updateClockDisplay();
-    resetBar();
-    hideResult();
+    ['60', '30', '15'].forEach(s => {
+      const b = $('opt-' + s);
+      b.classList.toggle('active', +s === secs);
+      b.setAttribute('aria-pressed', +s === secs);
+    });
+    resetTimer();
   }
 
   function updateClockDisplay() {
     const m = Math.floor(timerRemaining / 60);
     const s = timerRemaining % 60;
-    document.getElementById('timer-clock').textContent =
-      timerDuration === 60 ? `${m}:${String(s).padStart(2,'0')}` : `${timerRemaining}`;
-
-    const clock = document.getElementById('timer-clock');
-    const bar   = document.getElementById('timer-bar');
-    const frac  = timerRemaining / timerDuration;
-    clock.classList.remove('warning','done');
-    bar.classList.remove('warning','done');
-    if (timerRemaining === 0) {
-      clock.classList.add('done'); bar.classList.add('done');
-    } else if (frac <= 0.25) {
-      clock.classList.add('warning'); bar.classList.add('warning');
-    }
-    bar.style.width = (frac * 100) + '%';
+    const clock = $('timer-clock');
+    clock.textContent = timerDuration === 60 ? `${m}:${String(s).padStart(2, '0')}` : `${timerRemaining}`;
+    clock.classList.remove('warning', 'done');
+    if (timerRemaining === 0) clock.classList.add('done');
+    else if (timerRemaining / timerDuration <= 0.25 && (timerRunning || acumulado > 0)) clock.classList.add('warning');
   }
 
-  function resetBar() {
-    const bar = document.getElementById('timer-bar');
-    bar.style.transition = 'none';
-    bar.style.width = '100%';
-    bar.classList.remove('warning','done');
-    setTimeout(() => { bar.style.transition = 'width 1s linear, background 0.3s'; }, 50);
+  // Dibuja la curva: cada respiración marcada aparece como una onda en el momento en que se tocó
+  function dibujar() {
+    const W = 600, base = 76, amp = 52;
+    const cx = elapsedNow() / timerDuration * W;
+    const hw = Math.max(4, Math.min(18, W / timerDuration * 0.55));
+    const centros = taps.map(t => t / timerDuration * W + hw * 1.6);
+    const yAt = x => {
+      let y = 0;
+      for (const c of centros) { const u = (x - c) / hw; if (u > -3 && u < 3) y += Math.exp(-u * u); }
+      return (base - amp * Math.min(y, 1.15)).toFixed(1);
+    };
+    let d = `M0 ${base}`;
+    for (let x = 2; x < cx; x += 2) d += ` L${x} ${yAt(x)}`;
+    if (cx > 0) d += ` L${cx.toFixed(1)} ${yAt(cx)}`;
+    $('wave-path').setAttribute('d', d);
+    const cur = $('wave-cursor');
+    cur.setAttribute('x1', cx.toFixed(1));
+    cur.setAttribute('x2', cx.toFixed(1));
   }
 
-  function toggleTimer() {
-    timerRunning ? pauseTimer() : startTimer();
+  function loop() {
+    dibujar();
+    if (timerRunning) raf = requestAnimationFrame(loop);
   }
+
+  function toggleTimer() { timerRunning ? pauseTimer() : startTimer(); }
 
   function startTimer() {
     if (timerRemaining === 0) resetTimer();
     timerRunning = true;
-    document.getElementById('btn-start').textContent = 'Pausar';
-    document.getElementById('tap-btn').style.display = 'block';
+    t0 = performance.now() - acumulado * 1000;
+    $('btn-start').textContent = 'Pausar';
+    $('tap-btn').disabled = false;
+    hideResult();
     timerInterval = setInterval(() => {
       timerRemaining--;
       updateClockDisplay();
       if (timerRemaining === 0) {
         clearInterval(timerInterval);
+        acumulado = timerDuration;
         timerRunning = false;
-        document.getElementById('btn-start').textContent = 'Iniciar';
+        $('btn-start').textContent = 'Iniciar';
+        $('tap-btn').disabled = true;
+        dibujar();
         showBreathingResult();
       }
     }, 1000);
+    loop();
   }
 
   function pauseTimer() {
+    acumulado = elapsedNow();
     clearInterval(timerInterval);
+    cancelAnimationFrame(raf);
     timerRunning = false;
-    document.getElementById('btn-start').textContent = 'Reanudar';
+    $('btn-start').textContent = 'Reanudar';
+    $('tap-btn').disabled = true;
   }
 
   function resetTimer() {
     clearInterval(timerInterval);
-    timerRunning  = false;
+    cancelAnimationFrame(raf);
+    timerRunning   = false;
     timerRemaining = timerDuration;
     tapCount = 0;
-    document.getElementById('btn-start').textContent     = 'Iniciar';
-    document.getElementById('tap-btn').style.display     = 'none';
-    document.getElementById('tap-count').textContent     = '0';
-    document.getElementById('timer-clock').classList.remove('warning','done');
+    taps = [];
+    acumulado = 0;
+    $('btn-start').textContent = 'Iniciar';
+    $('tap-btn').disabled = true;
+    $('tap-count').textContent = '0';
     updateClockDisplay();
-    resetBar();
+    dibujar();
     hideResult();
   }
 
   function tapBreath() {
+    if (!timerRunning) return;
     tapCount++;
-    document.getElementById('tap-count').textContent = tapCount;
+    taps.push(elapsedNow());
+    $('tap-count').textContent = tapCount;
   }
 
   function showBreathingResult() {
-    const rr = Math.round(tapCount * (60 / timerDuration));
-    document.getElementById('result-rr').textContent       = rr;
-    document.getElementById('result-interp').innerHTML     = interpretRR(rr);
-    document.getElementById('timer-result').classList.add('visible');
+    ultimaFR = Math.round(tapCount * (60 / timerDuration));
+    pintarFR();
   }
 
-  function interpretRR(rr) {
-    if (rr < 12)  return '<strong>Bradipnea</strong> — FR inferior al rango normal (12–20 rpm en adultos).';
-    if (rr <= 20) return '<strong>Normal</strong> — FR dentro del rango esperado en adultos (12–20 rpm).';
-    if (rr <= 25) return '<strong>Límite superior</strong> — FR ligeramente elevada. Reevalúa el contexto clínico.';
-    return '<strong>Taquipnea</strong> — FR superior al rango normal. Evalúa posible patología respiratoria.';
+  // Interpreta la FR con el rango de la edad elegida (tabla de constantes vitales)
+  function pintarFR() {
+    marcarFila();
+    const sel = $('fr-edad');
+    const caja = $('timer-result');
+    caja.className = 'mon-result';
+    if (ultimaFR === null) {
+      $('result-rr').textContent = '';
+      $('result-interp').innerHTML = timerRunning
+        ? 'Toca <strong>Respiración</strong> con cada inspiración.'
+        : 'Pulsa <strong>Iniciar</strong> y toca <strong>Respiración</strong> con cada inspiración.';
+      return;
+    }
+    let txt;
+    if (!sel.value) {
+      txt = 'Selecciona la edad para interpretar el resultado.';
+    } else {
+      const [min, max] = sel.value.split('-').map(Number);
+      const rango = `Rango para la edad: ${min}–${max} rpm.`;
+      if (ultimaFR < min)      { txt = `<strong>Por debajo del rango (bradipnea).</strong> ${rango}`; caja.classList.add('fuera'); }
+      else if (ultimaFR > max) { txt = `<strong>Por encima del rango (taquipnea).</strong> ${rango}`; caja.classList.add('fuera'); }
+      else                     { txt = `<strong>Dentro del rango.</strong> ${rango}`; caja.classList.add('dentro'); }
+    }
+    $('result-rr').textContent = `${ultimaFR} rpm`;
+    $('result-interp').innerHTML = txt;
   }
 
   function hideResult() {
-    document.getElementById('timer-result').classList.remove('visible');
+    ultimaFR = null;
+    pintarFR();
   }
 
+  // La tabla de constantes y el selector de edad van sincronizados
+  const filas = [...document.querySelectorAll('#vitals-body tr')];
+  function marcarFila() {
+    const i = $('fr-edad').selectedIndex;
+    filas.forEach((r, k) => r.classList.toggle('sel', k === i - 1));
+  }
+  filas.forEach((r, k) => {
+    const elegir = () => { $('fr-edad').selectedIndex = k + 1; pintarFR(); };
+    r.addEventListener('click', elegir);
+    r.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); elegir(); } });
+  });
+
   updateClockDisplay();
+  dibujar();
+  pintarFR();
 </script>
 
 </body>
