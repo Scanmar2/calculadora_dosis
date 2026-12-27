@@ -121,6 +121,7 @@
     font-size: 1.5rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums;
   }
   .pb-field span { color: var(--muted); font-weight: 700; margin-left: 6px; }
+  .pb-field .pb-in { display: none; margin: 0 8px 0 0; font-weight: 500; }
   .btn-primary {
     height: 48px; padding: 0 22px; border: 0; border-radius: var(--r-md);
     background: var(--brand); color: var(--brand-ink); font-weight: 700;
@@ -132,7 +133,7 @@
   .pb-status.err { color: var(--danger); font-weight: 700; }
 
   /* ── Secciones ── */
-  main { padding-top: 32px; padding-bottom: 48px; display: flex; flex-direction: column; gap: 44px; }
+  main.wrap { padding-top: 32px; padding-bottom: 48px; display: flex; flex-direction: column; gap: 44px; }
   .sec-head { margin-bottom: 14px; }
   .sec-head h2 { font-size: 1.3125rem; font-weight: 700; letter-spacing: -0.005em; }
   .sec-head p { color: var(--muted); font-size: 0.9375rem; margin-top: 2px; max-width: 72ch; }
@@ -279,8 +280,12 @@
       linear-gradient(90deg, #1C2F38 1px, transparent 1px);
     background-size: 100% 24px, 10% 100%;
   }
-  .wave path { fill: none; stroke: var(--trace); stroke-width: 2; stroke-linejoin: round; }
-  .wave line { stroke: #EEF4F6; stroke-opacity: 0.55; stroke-width: 1; }
+  .wave { position: relative; overflow: hidden; }
+  .wave canvas { display: block; width: 100%; height: 100%; }
+  .wave-cursor {
+    position: absolute; top: 0; bottom: 0; left: 0; width: 1px;
+    background: rgba(238, 244, 246, 0.55); will-change: transform; pointer-events: none;
+  }
 
   .mon-result { min-height: 52px; display: flex; align-items: center; gap: 14px; font-size: 0.875rem; color: var(--scr-dim); }
   .mon-result .rr { font-family: 'Atkinson Hyperlegible Mono', ui-monospace, monospace; font-size: 1.75rem; font-weight: 700; color: #EEF4F6; white-space: nowrap; }
@@ -296,7 +301,6 @@
     background: transparent; color: var(--trace); font-size: 1.125rem; font-weight: 700;
     touch-action: manipulation; user-select: none;
   }
-  .tap:active:not(:disabled) { background: color-mix(in srgb, var(--trace) 22%, transparent); }
   .tap:disabled { opacity: 0.35; cursor: default; }
 
   /* ── Tabla de constantes ── */
@@ -327,14 +331,18 @@
   /* ── Responsive ── */
   @media (max-width: 760px) {
     .wrap { padding: 0 16px; }
-    .top { padding-top: 24px; }
-    .top h1 { font-size: 1.5rem; }
-    main { gap: 36px; padding-top: 24px; }
+    .top { padding-top: 20px; padding-bottom: 22px; gap: 12px; align-items: flex-start; }
+    .capsule { width: 30px; height: 15px; margin-top: 9px; border-width: 1.5px; }
+    .top h1 { font-size: 1.375rem; }
+    .top p { font-size: 0.875rem; margin-top: 6px; }
+    main.wrap { gap: 36px; padding-top: 28px; padding-bottom: 40px; }
     .grid-2, .rblocks { grid-template-columns: minmax(0, 1fr); }
+    .pbar-in { padding-top: 10px; padding-bottom: 10px; gap: 6px 10px; }
     .pb-label { display: none; }
-    .pb-field { flex: 1; }
-    .pb-field input { width: 100%; }
-    .pb-status { margin-left: 0; flex-basis: 100%; }
+    .pb-field { flex: 1; min-width: 0; }
+    .pb-field .pb-in { display: inline; }
+    .pb-field input { width: 100%; min-width: 0; }
+    .pb-status { margin-left: 0; flex-basis: 100%; font-size: 0.8125rem; }
     .card, .monitor { padding: 16px; }
     .mon-top { grid-template-columns: minmax(0, 1fr); }
     .seg { height: 42px; }
@@ -379,6 +387,7 @@
   <div class="wrap pbar-in">
     <label class="pb-label" for="peso">Peso del paciente</label>
     <div class="pb-field">
+      <span class="pb-in" aria-hidden="true">Peso</span>
       <input type="number" id="peso" inputmode="decimal" min="1" max="150" step="0.1" placeholder="0" autofocus aria-label="Peso del paciente en kilos">
       <span>kg</span>
     </div>
@@ -486,10 +495,10 @@
           <div class="r"><span class="mon-k">Respiraciones</span><span class="mon-v trace" id="tap-count">0</span></div>
         </div>
 
-        <svg class="wave" viewBox="0 0 600 96" preserveAspectRatio="none" aria-hidden="true">
-          <path id="wave-path" d="M0 74" vector-effect="non-scaling-stroke"/>
-          <line id="wave-cursor" x1="0" x2="0" y1="0" y2="96" vector-effect="non-scaling-stroke"/>
-        </svg>
+        <div class="wave" aria-hidden="true">
+          <canvas id="wave-canvas"></canvas>
+          <span class="wave-cursor" id="wave-cursor"></span>
+        </div>
 
         <div class="mon-result" id="timer-result" aria-live="polite">
           <span class="rr" id="result-rr"></span>
@@ -500,7 +509,7 @@
           <button class="btn-mon" id="btn-start" onclick="toggleTimer()">Iniciar</button>
           <button class="btn-ghost" onclick="resetTimer()">Reiniciar</button>
         </div>
-        <button class="tap" id="tap-btn" onclick="tapBreath()" disabled>Respiración</button>
+        <button class="tap" id="tap-btn" disabled>Respiración</button>
       </article>
 
       <article class="card vitals">
@@ -769,18 +778,17 @@
   calcularRehid();
 
   // ── Contador de frecuencia respiratoria ──
-  let timerDuration  = 60;
-  let timerRemaining = 60;
-  let timerInterval  = null;
-  let timerRunning   = false;
-  let tapCount       = 0;
-  let taps           = [];   // segundo en que se marcó cada respiración
-  let t0 = 0, acumulado = 0, raf = null;
+  // Una sola fuente de tiempo (performance.now) para el reloj, la curva y las marcas
+  let timerDuration = 60;
+  let timerRunning  = false;
+  let tapCount      = 0;
+  let taps          = [];   // segundo en que se marcó cada respiración (en orden)
+  let t0 = 0, acumulado = 0, raf = null, finTimeout = null, ultimoSeg = null;
   let ultimaFR = null;
 
   function elapsedNow() {
     if (!timerRunning) return acumulado;
-    return Math.min((performance.now() - t0) / 1000, timerDuration - timerRemaining + 1, timerDuration);
+    return Math.min((performance.now() - t0) / 1000, timerDuration);
   }
 
   function selectDuration(secs) {
@@ -794,97 +802,177 @@
     resetTimer();
   }
 
+  // El reloj solo se actualiza cuando cambia el segundo
   function updateClockDisplay() {
-    const m = Math.floor(timerRemaining / 60);
-    const s = timerRemaining % 60;
+    const rest = Math.max(0, Math.ceil(timerDuration - elapsedNow() - 1e-6));
+    if (rest === ultimoSeg) return;
+    ultimoSeg = rest;
     const clock = $('timer-clock');
-    clock.textContent = timerDuration === 60 ? `${m}:${String(s).padStart(2, '0')}` : `${timerRemaining}`;
+    clock.textContent = timerDuration === 60 ? `${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}` : `${rest}`;
     clock.classList.remove('warning', 'done');
-    if (timerRemaining === 0) clock.classList.add('done');
-    else if (timerRemaining / timerDuration <= 0.25 && (timerRunning || acumulado > 0)) clock.classList.add('warning');
+    if (rest === 0) clock.classList.add('done');
+    else if (rest / timerDuration <= 0.25 && (timerRunning || acumulado > 0)) clock.classList.add('warning');
   }
 
-  // Dibuja la curva: cada respiración marcada aparece como una onda en el momento en que se tocó
-  function dibujar() {
-    const W = 600, base = 76, amp = 52;
-    const cx = elapsedNow() / timerDuration * W;
-    const hw = Math.max(4, Math.min(18, W / timerDuration * 0.55));
-    const centros = taps.map(t => t / timerDuration * W + hw * 1.6);
-    const yAt = x => {
-      let y = 0;
-      for (const c of centros) { const u = (x - c) / hw; if (u > -3 && u < 3) y += Math.exp(-u * u); }
-      return (base - amp * Math.min(y, 1.15)).toFixed(1);
-    };
-    let d = `M0 ${base}`;
-    for (let x = 2; x < cx; x += 2) d += ` L${x} ${yAt(x)}`;
-    if (cx > 0) d += ` L${cx.toFixed(1)} ${yAt(cx)}`;
-    $('wave-path').setAttribute('d', d);
-    const cur = $('wave-cursor');
-    cur.setAttribute('x1', cx.toFixed(1));
-    cur.setAttribute('x2', cx.toFixed(1));
+  // ── Curva ──
+  // Cada respiración sube en el momento del toque (0.15 s) y cae suavemente.
+  // Solo se dibuja el tramo nuevo de cada fotograma: lo ya dibujado no cambia.
+  const lienzo = $('wave-canvas');
+  const ctx    = lienzo.getContext('2d');
+  const cursor = $('wave-cursor');
+  const SUBIDA = 0.15, CAIDA = 0.45;
+  let muestras = [];   // [segundo, altura 0–1]
+  let anchoPx = 0, altoPx = 0;
+
+  function altura(t) {
+    let y = 0;
+    for (let i = taps.length - 1; i >= 0; i--) {
+      const dt = t - taps[i];
+      if (dt < 0) continue;
+      if (dt > 4) break;
+      y += dt < SUBIDA ? Math.sin(Math.PI / 2 * dt / SUBIDA) : Math.exp(-(dt - SUBIDA) / CAIDA);
+    }
+    return Math.min(y, 1.15);
+  }
+
+  const aPx = m => [m[0] / timerDuration * anchoPx, altoPx * 0.79 - altoPx * 0.54 * m[1]];
+
+  function moverCursor() {
+    cursor.style.transform = `translateX(${(elapsedNow() / timerDuration * anchoPx).toFixed(1)}px)`;
+  }
+
+  function redibujar() {
+    ctx.clearRect(0, 0, anchoPx, altoPx);
+    if (muestras.length > 1) {
+      ctx.beginPath();
+      ctx.moveTo(...aPx(muestras[0]));
+      for (const m of muestras) ctx.lineTo(...aPx(m));
+      ctx.stroke();
+    }
+    moverCursor();
+  }
+
+  function ajustarLienzo() {
+    const r = lienzo.getBoundingClientRect();
+    if (!r.width) return;
+    const dpr = window.devicePixelRatio || 1;
+    anchoPx = r.width; altoPx = r.height;
+    lienzo.width  = Math.round(anchoPx * dpr);
+    lienzo.height = Math.round(altoPx * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--trace').trim() || '#F5C542';
+    redibujar();
+  }
+
+  function avanzarCurva() {
+    const e = elapsedNow();
+    if (!muestras.length) muestras.push([0, 0]);
+    let t = muestras[muestras.length - 1][0];
+    if (e > t) {
+      const paso = timerDuration / Math.max(anchoPx, 1);   // una muestra por píxel
+      ctx.beginPath();
+      ctx.moveTo(...aPx(muestras[muestras.length - 1]));
+      for (;;) {
+        // Siempre se muestrea el inicio y el pico de cada respiración, para que todas tengan la misma altura
+        let sig = t + paso;
+        for (let i = taps.length - 1; i >= 0 && taps[i] + SUBIDA > t; i--) {
+          if (taps[i] > t && taps[i] < sig) sig = taps[i];
+          if (taps[i] + SUBIDA < sig) sig = taps[i] + SUBIDA;
+        }
+        if (sig >= e) break;
+        t = sig;
+        const m = [t, altura(t)]; muestras.push(m); ctx.lineTo(...aPx(m));
+      }
+      const m = [e, altura(e)]; muestras.push(m); ctx.lineTo(...aPx(m));
+      ctx.stroke();
+    }
+    moverCursor();
   }
 
   function loop() {
-    dibujar();
+    avanzarCurva();
+    updateClockDisplay();
+    if (elapsedNow() >= timerDuration) { terminar(); return; }
     if (timerRunning) raf = requestAnimationFrame(loop);
   }
 
   function toggleTimer() { timerRunning ? pauseTimer() : startTimer(); }
 
   function startTimer() {
-    if (timerRemaining === 0) resetTimer();
+    if (acumulado >= timerDuration) resetTimer();
     timerRunning = true;
     t0 = performance.now() - acumulado * 1000;
     $('btn-start').textContent = 'Pausar';
     $('tap-btn').disabled = false;
     hideResult();
-    timerInterval = setInterval(() => {
-      timerRemaining--;
-      updateClockDisplay();
-      if (timerRemaining === 0) {
-        clearInterval(timerInterval);
-        acumulado = timerDuration;
-        timerRunning = false;
-        $('btn-start').textContent = 'Iniciar';
-        $('tap-btn').disabled = true;
-        dibujar();
-        showBreathingResult();
-      }
-    }, 1000);
-    loop();
+    // Respaldo por si el navegador deja de pintar (pantalla apagada o pestaña en segundo plano)
+    finTimeout = setTimeout(terminar, (timerDuration - acumulado) * 1000 + 30);
+    raf = requestAnimationFrame(loop);
+  }
+
+  function terminar() {
+    if (!timerRunning) return;
+    cancelAnimationFrame(raf);
+    clearTimeout(finTimeout);
+    timerRunning = false;
+    acumulado = timerDuration;
+    avanzarCurva();
+    updateClockDisplay();
+    $('btn-start').textContent = 'Iniciar';
+    $('tap-btn').disabled = true;
+    showBreathingResult();
   }
 
   function pauseTimer() {
     acumulado = elapsedNow();
-    clearInterval(timerInterval);
     cancelAnimationFrame(raf);
+    clearTimeout(finTimeout);
     timerRunning = false;
+    avanzarCurva();
     $('btn-start').textContent = 'Reanudar';
     $('tap-btn').disabled = true;
   }
 
   function resetTimer() {
-    clearInterval(timerInterval);
     cancelAnimationFrame(raf);
-    timerRunning   = false;
-    timerRemaining = timerDuration;
+    clearTimeout(finTimeout);
+    timerRunning = false;
     tapCount = 0;
     taps = [];
+    muestras = [];
     acumulado = 0;
+    ultimoSeg = null;
     $('btn-start').textContent = 'Iniciar';
     $('tap-btn').disabled = true;
     $('tap-count').textContent = '0';
     updateClockDisplay();
-    dibujar();
+    redibujar();
     hideResult();
   }
 
   function tapBreath() {
     if (!timerRunning) return;
+    const e = elapsedNow();
+    if (e >= timerDuration) return;
     tapCount++;
-    taps.push(elapsedNow());
+    taps.push(e);
     $('tap-count').textContent = tapCount;
+    tapBtn.animate([{ backgroundColor: 'rgba(245, 197, 66, 0.32)' }, { backgroundColor: 'rgba(245, 197, 66, 0)' }],
+                   { duration: 220, easing: 'ease-out' });
   }
+
+  // El toque cuenta al apoyar el dedo (no al levantarlo), aunque se deslice un poco
+  const tapBtn = $('tap-btn');
+  tapBtn.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    tapBreath();
+  });
+  tapBtn.addEventListener('click', e => { if (e.detail === 0) tapBreath(); });   // teclado (Espacio o Intro)
+
+  if ('ResizeObserver' in window) new ResizeObserver(ajustarLienzo).observe(lienzo);
+  else window.addEventListener('resize', ajustarLienzo);
 
   function showBreathingResult() {
     ultimaFR = Math.round(tapCount * (60 / timerDuration));
@@ -936,7 +1024,7 @@
   });
 
   updateClockDisplay();
-  dibujar();
+  ajustarLienzo();
   pintarFR();
 </script>
 
