@@ -127,6 +127,12 @@
     background: var(--brand); color: var(--brand-ink); font-weight: 700;
   }
   .btn-primary:hover { filter: brightness(1.08); }
+  .pb-age {
+    display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; cursor: pointer;
+    background: var(--surface); border: 2px solid var(--line); border-radius: var(--r-md); font-weight: 700; font-size: 0.9375rem;
+  }
+  .pb-age input { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--brand); }
+  .pb-age:has(input:checked) { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 9%, var(--surface)); }
   .pb-status { margin-left: auto; font-size: 0.875rem; color: var(--muted); }
   .pb-status.ok { color: var(--ok); font-weight: 700; }
   .pb-status.warn { color: var(--warn); font-weight: 700; }
@@ -176,6 +182,9 @@
   }
   .note strong { color: var(--ink); }
   .note .alerta { display: block; margin-top: 6px; color: var(--danger); font-weight: 700; }
+
+  .note .alerta[hidden] { display: none; }
+  .drug.no-dar .tiles { opacity: 0.45; }
 
   /* ── Rehidratación ── */
   .rir-in { gap: 28px; }
@@ -340,6 +349,8 @@
     .pbar-in { padding-top: 10px; padding-bottom: 10px; gap: 6px 10px; }
     .pb-label { display: none; }
     .pb-field { flex: 1; min-width: 0; }
+    .pb-age { order: 1; flex-basis: 100%; height: 44px; }
+    .pb-status { order: 2; }
     .pb-field .pb-in { display: inline; }
     .pb-field input { width: 100%; min-width: 0; }
     .pb-status { margin-left: 0; flex-basis: 100%; font-size: 0.8125rem; }
@@ -391,6 +402,7 @@
       <input type="number" id="peso" inputmode="decimal" min="1" max="150" step="0.1" placeholder="0" autofocus aria-label="Peso del paciente en kilos">
       <span>kg</span>
     </div>
+    <label class="pb-age"><input type="checkbox" id="menor3m"> Menor de 3 meses</label>
     <button class="btn-primary" onclick="calcular()">Calcular</button>
     <p class="pb-status" id="estado" role="status" aria-live="polite">Introduce el peso y pulsa Calcular.</p>
   </div>
@@ -412,14 +424,14 @@
           <div><h3>Paracetamol</h3><p>Antipirético y analgésico</p></div>
         </header>
         <div class="tiles">
-          <div class="tile"><span class="t-label">Dosis por toma</span><span class="t-val"><b id="para-dose" data-out>—</b><small>mg</small></span><span class="t-sub">15 mg/kg</span></div>
-          <div class="tile"><span class="t-label">Jarabe 100 mg/mL</span><span class="t-val"><b id="para-jarabe" data-out>—</b><small>mL</small></span><span class="t-sub">por toma</span></div>
-          <div class="tile"><span class="t-label">Máximo diario</span><span class="t-val"><b id="para-max" data-out>—</b><small>mg/día</small></span><span class="t-sub">60 mg/kg/día</span></div>
+          <div class="tile"><span class="t-label">Dosis por toma</span><span class="t-val"><b id="para-dose" data-out>—</b><small>mg</small></span><span class="t-sub" id="para-regla">15 mg/kg</span></div>
+          <div class="tile"><span class="t-label">Jarabe 100 mg/mL</span><span class="t-val"><b id="para-jarabe" data-out>—</b><small>mL</small></span><span class="t-sub" id="para-regla-ml">por toma</span></div>
+          <div class="tile"><span class="t-label">Máximo diario</span><span class="t-val"><b id="para-max" data-out>—</b><small>mg/día</small></span><span class="t-sub" id="para-regla-max">60 mg/kg/día</span></div>
         </div>
-        <p class="note">Cada <strong>6–8 h</strong>. Máximo 4 tomas al día. No exceder 4 g/día en adultos ni 75 mg/kg/día en niños.</p>
+        <p class="note">Cada <strong>6–8 h</strong>. Máximo 4 tomas al día. No exceder 4 g/día en adultos ni <span id="para-tope">75 mg/kg/día en niños</span>.</p>
       </article>
 
-      <article class="card drug" style="--c: var(--ibu)">
+      <article class="card drug" id="ibu-card" style="--c: var(--ibu)">
         <header class="drug-head">
           <span class="swatch"></span>
           <div><h3>Ibuprofeno</h3><p>Antiinflamatorio no esteroideo (AINE)</p></div>
@@ -429,7 +441,8 @@
           <div class="tile"><span class="t-label">Jarabe 20 mg/mL</span><span class="t-val"><b id="ibu-jarabe" data-out>—</b><small>mL</small></span><span class="t-sub">peso ÷ 3</span></div>
           <div class="tile"><span class="t-label">Máximo diario</span><span class="t-val"><b id="ibu-max" data-out>—</b><small>mg/día</small></span><span class="t-sub">40 mg/kg/día</span></div>
         </div>
-        <p class="note">Cada <strong>6–8 h</strong>. Máximo 3–4 tomas al día. No exceder 40 mg/kg/día en niños ni 1200 mg/día sin receta.</p>
+        <p class="note">Cada <strong>6–8 h</strong>. Máximo 3–4 tomas al día. No exceder 40 mg/kg/día en niños ni 1200 mg/día sin receta.
+          <span class="alerta" id="ibu-aviso" hidden>No dar ibuprofeno a menores de 3 meses.</span></p>
       </article>
 
       <article class="card drug" style="--c: var(--met)">
@@ -636,6 +649,20 @@
     else setEstado('Introduce el peso y pulsa Calcular.');
   });
 
+  // Menores de 3 meses: sin ibuprofeno y paracetamol a peso × 0.075 mL (jarabe 100 mg/mL)
+  const menor3m = $('menor3m');
+  function pintarEdad() {
+    const m = menor3m.checked;
+    $('para-regla').textContent     = m ? '7.5 mg/kg' : '15 mg/kg';
+    $('para-regla-ml').textContent  = m ? 'peso × 0.075' : 'por toma';
+    $('para-regla-max').textContent = m ? '4 tomas de 7.5 mg/kg' : '60 mg/kg/día';
+    $('para-tope').textContent      = m ? '30 mg/kg/día en menores de 3 meses' : '75 mg/kg/día en niños';
+    $('ibu-aviso').hidden = !m;
+    $('ibu-card').classList.toggle('no-dar', m);
+  }
+  menor3m.addEventListener('change', () => { pintarEdad(); if (pesoCalc !== null) calcular(); });
+  pintarEdad();   // el navegador puede restaurar la casilla marcada al recargar
+
   function basales(p) {
     return Math.min(p, 10) * 100 + Math.min(Math.max(p - 10, 0), 10) * 50 + Math.max(p - 20, 0) * 20;
   }
@@ -650,20 +677,23 @@
       return;
     }
 
+    const menor = menor3m.checked;
+
     // Paracetamol: 15 mg/kg/toma (máx. 1 g), 60 mg/kg/día (máx. 4 g)
-    const paraDose   = Math.min(peso * 15, 1000);
-    const paraMaxDia = Math.min(peso * 60, 4000);
-    put('para-dose',   paraDose.toFixed(0));
-    put('para-jarabe', (paraDose / 100).toFixed(1));
+    // En menores de 3 meses: peso × 0.075 mL = 7.5 mg/kg/toma, 4 tomas al día
+    const paraDose   = Math.min(peso * (menor ? 7.5 : 15), 1000);
+    const paraMaxDia = Math.min(peso * (menor ? 30 : 60), 4000);
+    put('para-dose',   menor ? +paraDose.toFixed(1) : paraDose.toFixed(0));
+    put('para-jarabe', (paraDose / 100).toFixed(menor ? 2 : 1));
     put('para-max',    paraMaxDia.toFixed(0));
 
     // Ibuprofeno: peso ÷ 3 = mL de jarabe 20 mg/mL (tope 20 mL = 400 mg por toma)
     const ibuJarabeMl = Math.min(peso / 3, 20);
     const ibuDose     = ibuJarabeMl * 20;
     const ibuMaxDia   = Math.min(peso * 40, 1200);
-    put('ibu-dose',   ibuDose.toFixed(0));
-    put('ibu-jarabe', ibuJarabeMl.toFixed(1));
-    put('ibu-max',    ibuMaxDia.toFixed(0));
+    put('ibu-dose',   menor ? '—' : ibuDose.toFixed(0));
+    put('ibu-jarabe', menor ? '—' : ibuJarabeMl.toFixed(1));
+    put('ibu-max',    menor ? '—' : ibuMaxDia.toFixed(0));
 
     // Metalgial (metamizol 500 mg/mL, 20 gotas/mL): 20 mg/kg/toma, tope 1000 mg
     // Tramos de ficha técnica: [peso menor que, máx. por toma mg, máx. diario mg]
@@ -688,7 +718,7 @@
 
     pesoCalc = peso;
     calcularRehid();
-    setEstado(`Resultados para ${peso} kg.`, 'ok');
+    setEstado(`Resultados para ${peso} kg, ${menor ? 'menor de 3 meses' : '3 meses o más'}.`, 'ok');
   }
 
   // ── Rehidratación intravenosa rápida (protocolo CHUAC) ──
